@@ -32,7 +32,7 @@ RISK_NAMES = {
     "wrangler.toml", "wrangler.jsonc", "amplify.yml", "buildspec.yml",
 }
 def git(*args):
-    return subprocess.check_output(["git", *args], cwd=ROOT, stderr=subprocess.DEVNULL)
+    return subprocess.check_output(["git", "--literal-pathspecs", *args], cwd=ROOT, stderr=subprocess.DEVNULL)
 
 def secret_kinds(line):
     return sorted(name for name, regex in SECRET_PATTERNS.items() if regex.search(line))
@@ -66,8 +66,13 @@ def changed_paths(base, head):
     return list(zip(fields[0:-1:2], fields[1:-1:2]))
 
 def added_lines(diff):
+    in_hunk = False
     for line in diff.splitlines():
-        if line.startswith("+") and not line.startswith("+++ "):
+        if line.startswith("diff --git "):
+            in_hunk = False
+        elif line.startswith("@@ "):
+            in_hunk = True
+        elif in_hunk and line.startswith("+"):
             yield line[1:]
 
 def validate(base_ref, head_ref):

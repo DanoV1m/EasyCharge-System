@@ -21,7 +21,7 @@ class GuardTests(unittest.TestCase):
             self.assertTrue(guard.deployment_risk(p))
         self.assertFalse(guard.deployment_risk("docs/ENGINEERING_AGENT_STANDARD.md"))
     def test_added_lines(self):
-        self.assertEqual(list(guard.added_lines("+++ b/a\n-old\n+new\n context")), ["new"])
+        self.assertEqual(list(guard.added_lines("+++ b/a\n@@ -1 +1,2 @@\n-old\n+new\n+++ tricky\n context")), ["new", "++ tricky"])
     def test_instruction_contract(self):
         policy = {"heading": "## Project guidance"}
         text = "\n".join((*guard.REQUIRED_TEXT, policy["heading"]))
