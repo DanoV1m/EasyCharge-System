@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "heading": "## EasyCharge-specific guidance",
+  "required_paths": [
+    "Makefile",
+    "README.md",
+    "tests/test_persistence.py",
+    ".github/workflows/c-checks.yml"
+  ]
+}
