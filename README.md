@@ -5,7 +5,18 @@
 
 **An educational EV charging station management simulator demonstrating C data structures and file persistence.**
 
-[Run the safe demo](#try-it-with-synthetic-data) · [System architecture](docs/SYSTEM_ARCHITECTURE.md)
+[Download the interactive simulator](#interactive-station-lab) · [Run the native C demo](#try-it-with-synthetic-data) · [System architecture](docs/SYSTEM_ARCHITECTURE.md)
+
+---
+
+## Interactive Station Lab
+
+Watch vehicles arrive, charge, and move through the queue while the related C source lines are highlighted beside the animation.
+
+1. Open [`easycharge-station-lab.html`](examples/easycharge-station-lab.html) in GitHub and choose **Download raw file**.
+2. Open the downloaded file in your browser and select **Start automatic simulation**. You can pause, advance one step at a time, or try your own scenario.
+
+The lab is a self-contained HTML file with synthetic data and works offline. The interactive model runs in JavaScript; the automatic walkthrough also shows recorded output from the native C program. No installation or hardware is required.
 
 ---
 
