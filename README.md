@@ -5,6 +5,8 @@
 
 **An educational EV charging station management simulator demonstrating C data structures and file persistence.**
 
+[Run the safe demo](#try-it-with-synthetic-data) · [System architecture](docs/SYSTEM_ARCHITECTURE.md)
+
 ---
 
 ## A Personal Note
@@ -30,16 +32,31 @@ The system follows a modular architecture. Below is a high-level overview of the
 
 ---
 
-## Installation & Build
+## Try it with synthetic data
 
-From the repository root, with GCC and Make installed:
+Use GCC and Python 3. Run these commands from the repository root.
+
+**Linux (POSIX shell):**
 
 ```sh
-make
-./bin/easycharge
+demo_bin_dir=$(mktemp -d)
+gcc -std=c11 -Wall -Wextra -Iinclude src/*.c -lm -o "$demo_bin_dir/easycharge"
+python3 examples/safe_demo.py "$demo_bin_dir/easycharge"
 ```
 
-Run against a disposable copy of the sample data; this simulator modifies its data files. It is not a production EV charging service.
+**Windows (PowerShell, with MinGW GCC and Python 3 on PATH):**
+
+```powershell
+$demoBin = Join-Path ([IO.Path]::GetTempPath()) ("easycharge-" + [guid]::NewGuid().ToString("N") + ".exe")
+$sources = Get-ChildItem src/*.c | ForEach-Object FullName
+gcc -std=c11 -Wall -Wextra -Iinclude @sources -lm -o $demoBin
+if ($LASTEXITCODE -ne 0) { throw "EasyCharge build failed" }
+python examples/safe_demo.py $demoBin
+```
+
+At station **42**, the first invented vehicle occupies the only FAST port and the second enters the queue. The script then starts a fresh EasyCharge process and verifies that both records persist. It creates the input files from scratch in its own temporary workspace; it does not load or overwrite the repository’s `data/` folder.
+
+To explore the interactive menu, build with `make` and launch the executable from a disposable working directory with a separate `data/` directory. Do not treat this CLI as a production EV charging service.
 
 ## Validation and limitations
 
@@ -48,7 +65,7 @@ The review branch fixes two-child BST deletion, bounded CSV parsing, queue alloc
 ### Persistence review
 All four outputs are staged before replacement. POSIX per-file rename is used; group atomicity, crash durability, concurrent writers and Windows replacement semantics are not guaranteed. Use a disposable data directory and keep backups. The CLI regression tests deletion of two-child nodes and a forced staging failure.
 
-Windows uses `MoveFileExA` with replace-existing semantics; POSIX uses rename. Both are tested with disposable synthetic data via CI. Multi-file crash consistency still requires a transaction or a journaled database; do not use for irreplaceable data.
+Windows uses `MoveFileExA` with replace-existing semantics; POSIX uses rename. The disposable demo and persistence regression suite passed locally on Linux and on Windows with MinGW GCC 15.1.0 and Python 3.12.11. This checks a normal restart, not crash recovery; the candidate CI configuration targets both operating systems. Multi-file crash consistency still requires a transaction or a journaled database; do not use for irreplaceable data.
 
 Startup now aborts without writing when a required input file is missing, unreadable or a row fails the expected field parsing. This is not full semantic validation or transactional storage. Regression cases exercise missing and malformed inputs against disposable data.
 

@@ -11,7 +11,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: gcc -std=c11 -Wall -Wextra -g -fsanitize=address,undefined -Iinclude src/*.c -lm -o /tmp/easycharge
-      - run: mkdir -p /tmp/easycharge-smoke && cp -r data /tmp/easycharge-smoke/ && cd /tmp/easycharge-smoke && printf '5\n0\n' | /tmp/easycharge
+      - name: Run synthetic portfolio demo
+        run: python3 examples/safe_demo.py /tmp/easycharge
 
       - run: python3 tests/test_persistence.py /tmp/easycharge
   windows:
@@ -22,4 +23,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: gcc -std=c11 -Wall -Wextra -Iinclude src/*.c -lm -o easycharge.exe
+      - name: Run synthetic portfolio demo
+        run: python examples/safe_demo.py easycharge.exe
       - run: python tests/test_persistence.py easycharge.exe
