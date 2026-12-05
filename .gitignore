@@ -1,0 +1,10 @@
+bin/
+build/
+*.exe
+*.o
+*.out
+*.tmp
+__pycache__/
+*.pyc
+.vscode/
+.DS_Store

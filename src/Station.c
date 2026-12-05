@@ -17,6 +17,7 @@ static Car* findAndDequeueMatchingCar(CarQueue* q, PortType type, int* nCars);
 output: Station* - a pointer to the allocated Station, or NULL on failure */
 
 Station* createStation(int id, const char* name, int nPorts, double x, double y) {
+    if (!name || name[0] == '\0' || nPorts < 0) return NULL;
     Station* st = (Station*)malloc(sizeof(Station));
     if (st) {
         st->name = (char*)malloc(strlen(name) + 1);
@@ -77,11 +78,15 @@ void assignCar2port(Car* car, Port* port) {
 
     time_t now = time(NULL);
     struct tm* t = localtime(&now);
-    port->chargeStartTime.year = t->tm_year + 1900;
-    port->chargeStartTime.month = t->tm_mon + 1;
-    port->chargeStartTime.day = t->tm_mday;
-    port->chargeStartTime.hour = t->tm_hour;
-    port->chargeStartTime.min = t->tm_min;
+    if (t) {
+        port->chargeStartTime.year = t->tm_year + 1900;
+        port->chargeStartTime.month = t->tm_mon + 1;
+        port->chargeStartTime.day = t->tm_mday;
+        port->chargeStartTime.hour = t->tm_hour;
+        port->chargeStartTime.min = t->tm_min;
+    } else {
+        port->chargeStartTime = (Date){0, 0, 0, 0, 0};
+    }
 }
 
 // menu functions
@@ -163,7 +168,11 @@ void chargeCar(Station* stationsRoot, tCar** carsRoot) {
     }
 
     printf("Enter Car License Number: ");
-    scanf("%9s", licenseNum); // use %9s to prevent errors while user is giving input
+    if (scanf("%9s", licenseNum) != 1) {
+        { int ch; while ((ch = getchar()) != '\n' && ch != EOF) {} }
+        printf("Invalid input.\n");
+        return;
+    }
 
     Car* car = searchCar(*carsRoot, licenseNum);
     // if the car does not exist, create it
@@ -181,7 +190,13 @@ void chargeCar(Station* stationsRoot, tCar** carsRoot) {
             fprintf(stderr, "ERROR: Failed to create a new car.\n");
             return;
         }
-        *carsRoot = addCarToBST(*carsRoot, car);
+        tCar* updatedRoot = addCarToBST(*carsRoot, car);
+        if (!updatedRoot || searchCar(updatedRoot, licenseNum) != car) {
+            free(car);
+            fprintf(stderr, "ERROR: Failed to register car %s.\n", licenseNum);
+            return;
+        }
+        *carsRoot = updatedRoot;
         printf("New car %s registered.\n", licenseNum);
     }
 
@@ -218,7 +233,11 @@ void chargeCar(Station* stationsRoot, tCar** carsRoot) {
         char choice;
         printf("No suitable and free port available.\n");
         printf("Do you want to wait in the queue? (y/n): ");
-        scanf(" %c", &choice);
+        if (scanf(" %c", &choice) != 1) {
+            { int ch; while ((ch = getchar()) != '\n' && ch != EOF) {} }
+            printf("Invalid input. Returning to menu.\n");
+            return;
+        }
         if (choice == 'y' || choice == 'Y') {
             if (!enqueue(&station->carQueue, car)) { fprintf(stderr, "Queue allocation failed.\n"); return; }
             station->nCars++;
@@ -238,7 +257,11 @@ void checkCarStatus(Station* stationsRoot, tCar* carsRoot) {
     char licenseNum[10];
     printf("\n--- Check Car Status ---\n");
     printf("Enter Car License Number: ");
-    scanf("%9s", licenseNum);
+    if (scanf("%9s", licenseNum) != 1) {
+        { int ch; while ((ch = getchar()) != '\n' && ch != EOF) {} }
+        printf("Invalid input.\n");
+        return;
+    }
     Car* car = searchCar(carsRoot, licenseNum);
     if (!car) { printf("Car with license %s not found in the system.\n", licenseNum); return; }
     if (car->pPort) {
@@ -330,16 +353,19 @@ void stopCharge(Station* stationsRoot, tCar* carsRoot) {
     start_tm.tm_mday = port->chargeStartTime.day;
     start_tm.tm_hour = port->chargeStartTime.hour;
     start_tm.tm_min = port->chargeStartTime.min;
+    start_tm.tm_isdst = -1;
     time_t start_t = mktime(&start_tm);
     double duration_min = difftime(now_t, start_t) / 60.0;
     if (duration_min < 1) duration_min = 1;
-    double cost = duration_min * rates[port->portType];
+    int rateIdx = (port->portType >= PORT_TYPE_FASR && port->portType <= PORT_TYPE_SLOW) ? (int)port->portType : 2;
+    double cost = duration_min * rates[rateIdx];
     car->totalPayed += cost;
     printf("Charging stopped for car %s at station %s.\n", car->nLicense, station->name);
     printf("Duration: %.2f minutes.\n", duration_min);
     printf("Cost for this session: %.2f. Total paid by customer: %.2f\n", cost, car->totalPayed);
     port->p2car = NULL;
     port->status = FREE;
+    port->chargeStartTime = (Date){0, 0, 0, 0, 0};
     car->pPort = NULL;
     printf("Searching for a suitable car in the queue for the freed %s port...\n",
         port->portType == PORT_TYPE_FASR ? "FAST" : (port->portType == PORT_TYPE_MID ? "MID" : "SLOW"));
@@ -518,7 +544,6 @@ void reportStStat(Station* stationsRoot) {
         printf("    None\n");
     }
     else {
-        const char* typeStr[] = { "FAST", "MID", "SLOW" };
         int printed_for_type[3] = { 0,0,0 };
 
         // print FAST ports
@@ -618,6 +643,7 @@ static void releasePortsRecursive(Station* station, int* releasedCount) {
             start_tm.tm_mday = port->chargeStartTime.day;
             start_tm.tm_hour = port->chargeStartTime.hour;
             start_tm.tm_min = port->chargeStartTime.min;
+            start_tm.tm_isdst = -1;
             time_t start_t = mktime(&start_tm);
 
             double duration_min = difftime(now_t, start_t) / 60.0;
@@ -637,6 +663,7 @@ static void releasePortsRecursive(Station* station, int* releasedCount) {
                 // free up the port and the car
                 port->p2car = NULL;
                 port->status = FREE;
+                port->chargeStartTime = (Date){0, 0, 0, 0, 0};
                 car_to_release->pPort = NULL;
 
                 (*releasedCount)++; // up the counter of released cars

@@ -9,7 +9,7 @@
 output: Port* - a pointer to the newly allocated Port, or NULL on failure */
 
 Port* createPort(int num, PortType type) {
-    Port* p = (Port*)malloc(sizeof(Port));
+    Port* p = (Port*)calloc(1, sizeof(Port));
     if (!p) {
         perror("ERROR: Memory allocation failed for new port");
         return NULL;

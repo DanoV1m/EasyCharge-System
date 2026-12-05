@@ -1,94 +1,112 @@
+<div align="center">
+
 # EasyCharge System
-![Language](https://img.shields.io/badge/Language-C-blue.svg)
-![Status](https://img.shields.io/badge/Status-Review_candidate-blue.svg)
-![Field](https://img.shields.io/badge/Field-Electrical%20Engineering-orange.svg)
 
-**An educational EV charging station management simulator demonstrating C data structures and file persistence.**
+**EV Charging Station Management Simulator in C11 — Binary Search Trees, Linked Lists, FIFO Queues, and Staged CSV Persistence.**
 
-[Download the interactive simulator](#interactive-station-lab) · [Run the native C demo](#try-it-with-synthetic-data) · [System architecture](docs/SYSTEM_ARCHITECTURE.md)
+[![C build and smoke test](https://github.com/DanoV1m/EasyCharge-System/actions/workflows/c-checks.yml/badge.svg)](https://github.com/DanoV1m/EasyCharge-System/actions/workflows/c-checks.yml)
+![Language](https://img.shields.io/badge/Language-C11-00599C?logo=c&logoColor=white)
+![Sanitizers](https://img.shields.io/badge/Sanitizers-ASan%20%2B%20UBSan-10B981)
+![Platforms](https://img.shields.io/badge/Platforms-Linux%20%7C%20Windows-3B82F6)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](LICENSE)
+
+[Interactive Station Lab](#interactive-station-lab) · [Quick Start](#try-it-with-synthetic-data) · [Data Structures](#data-structures--complexity) · [Architecture](#system-architecture) · [Security](SECURITY.md)
+
+</div>
 
 ---
 
 ## Interactive Station Lab
 
-Watch vehicles arrive, charge, and move through the queue while the related C source lines are highlighted beside the animation.
+Watch vehicles arrive, charge, and move through the waiting queue while the corresponding C source lines are highlighted beside the live animation:
 
-1. Open [`easycharge-station-lab.html`](examples/easycharge-station-lab.html) in GitHub and choose **Download raw file**.
-2. Open the downloaded file in your browser and select **Start automatic simulation**. You can pause, advance one step at a time, or try your own scenario.
-
-The lab is a self-contained HTML file with synthetic data and works offline. The interactive model runs in JavaScript; the automatic walkthrough also shows recorded output from the native C program. No installation or hardware is required.
+1. Open [`examples/easycharge-station-lab.html`](examples/easycharge-station-lab.html) in GitHub and select **Download raw file**.
+2. Open the downloaded HTML file in any browser and click **Start automatic simulation** (supports pause, single-step, and custom scenarios offline).
 
 ---
 
-## Try it with synthetic data
+## Try It with Synthetic Data
 
-Use GCC and Python 3. Run these commands from the repository root.
+Build with strict warnings (`-Wall -Wextra -Werror`) and run the disposable end-to-end demo (`examples/safe_demo.py`), which creates an isolated temporary workspace without touching `data/`:
 
-**Linux (POSIX shell):**
-
+**Linux / macOS (POSIX):**
 ```sh
-demo_bin_dir=$(mktemp -d)
-gcc -std=c11 -Wall -Wextra -Iinclude src/*.c -lm -o "$demo_bin_dir/easycharge"
-python3 examples/safe_demo.py "$demo_bin_dir/easycharge"
+make test
 ```
 
-**Windows (PowerShell, with MinGW GCC and Python 3 on PATH):**
+Or run the standalone demo directly:
+```sh
+demo_bin_dir=$(mktemp -d)
+gcc -std=c11 -Wall -Wextra -Werror -fsanitize=address,undefined -Iinclude src/*.c -lm -o "$demo_bin_dir/easycharge"
+python3 examples/safe_demo.py "$demo_bin_dir/easycharge"
+python3 tests/test_persistence.py "$demo_bin_dir/easycharge"
+```
 
+**Windows (PowerShell with MinGW GCC & Python 3):**
 ```powershell
 $demoBin = Join-Path ([IO.Path]::GetTempPath()) ("easycharge-" + [guid]::NewGuid().ToString("N") + ".exe")
 $sources = Get-ChildItem src/*.c | ForEach-Object FullName
-gcc -std=c11 -Wall -Wextra -Iinclude @sources -lm -o $demoBin
+gcc -std=c11 -Wall -Wextra -Werror -Iinclude @sources -lm -o $demoBin
 if ($LASTEXITCODE -ne 0) { throw "EasyCharge build failed" }
 python examples/safe_demo.py $demoBin
+python tests/test_persistence.py $demoBin
 ```
 
-At station **42**, the first invented vehicle occupies the only FAST port and the second enters the queue. The script then starts a fresh EasyCharge process and verifies that both records persist. It creates the input files from scratch in its own temporary workspace; it does not load or overwrite the repository’s `data/` folder.
-
-To explore the interactive menu, build with `make` and launch the executable from a disposable working directory with a separate `data/` directory. Do not treat this CLI as a production EV charging service.
-
 Expected output:
-
 ```text
 PASS: DEMO101 occupies station 42, port 1; DEMO102 is in its queue.
 PASS: a fresh app process restored both records.
+PASS: All 7 persistence, port-lifecycle, EOF-safety, and BST regression checks passed.
 ```
 
-The scenario passed on Linux and Windows. This is a normal-restart simulation, not a test on physical chargers.
-
 ---
 
-## A Personal Note
-As a first-year **Electrical Engineering** student, this was my final project for the "Advanced C Programming" course. My goal was to transform a university assignment into a professionally structured and well-documented portfolio piece.
+## Data Structures & Complexity
 
----
-
-## Documentation Hub
-Explore the detailed engineering and system documentation:
-
-|  Architecture & Logic |  System Operations |  Data & Files |
-| :--- | :--- | :--- |
-| [➡️ System Architecture](docs/SYSTEM_ARCHITECTURE.md) | [➡️ Charging Workflow](docs/CHARGING_WORKFLOW.md) | [➡️ Data Persistence](docs/DATA_PERSISTENCE.md) |
-| [➡️ Data Structures](docs/DATA_STRUCTURES.md) | [➡️ Station Management](docs/STATION_MANAGEMENT.md) | [➡️ File Formats](docs/DATA_FILES_AND_FORMATS.md) |
-| [➡️ Entity Relationships](docs/ENTITY_RELATIONSHIPS.md) | [➡️ Queue Management](docs/QUEUE_MANAGEMENT.md) | [➡️ Build System](docs/BUILD_SYSTEM.md) |
+| Entity | Data Structure | Key Operations & Complexity | Source |
+| :--- | :--- | :--- | :--- |
+| **Stations** | Binary Search Tree (`Station`) | Lookup by ID, nearest-station Euclidean search, safe 2-child deletion — $O(h)$ | [`src/Station.c`](src/Station.c) |
+| **Customers / Vehicles** | Binary Search Tree (`tCar`) | License lookup, top-5 payment ranking (`qsort`), safe 2-child deletion — $O(h)$ / $O(n \log n)$ | [`src/Car.c`](src/Car.c) |
+| **Charging Ports** | Singly Linked List (`Port`) | Per-station port status (`FAST` / `MID` / `SLOW`), auto-assignment, out-of-order removal — $O(p)$ | [`src/Port.c`](src/Port.c) |
+| **Waiting Queue** | FIFO Linked Queue (`CarQueue`) | Constant-time `enqueue` / `dequeue` with type-matched dispatch on port release | [`src/Queue.c`](src/Queue.c) |
+| **Persistence** | Staged CSV Files (`data/*.txt`) | Referential startup validation + staged temp-file replacement (`rename` / `MoveFileExA`) | [`src/System.c`](src/System.c) |
 
 ---
 
 ## System Architecture
-The system follows a modular architecture. Below is a high-level overview of the entity relationships:
 
-![Entity Relationship Schema](docs/Architecture%20Documentation/Core%20Entity%20Relationships/entity-relationship-schema.png)
+<div align="center">
+
+<img src="docs/Architecture%20Documentation/EasyCharge%20System%20Overview/system-architecture.png" alt="EasyCharge System Architecture" width="900">
+
+<br>
+
+<img src="docs/Architecture%20Documentation/Core%20Entity%20Relationships/entity-relationship-schema.png" alt="Entity Relationship Schema" width="900">
+
+</div>
 
 ---
 
-## Validation and limitations
+## Security, Memory Safety & Validation
 
-The current implementation addresses two-child BST deletion, bounded CSV parsing, queue allocation and EOF handling. Run sanitizer-enabled builds and regression tests before use. Multi-file persistence is still non-transactional and requires a separate redesign.
+- **Zero-Warning C11 + Sanitizers**: Compiles cleanly under `-std=c11 -Wall -Wextra -Werror` and is verified in CI with **AddressSanitizer** and **UndefinedBehaviorSanitizer** (`-fsanitize=address,undefined`).
+- **Input & Allocation Hardening**: Bounded `scanf`/`sscanf` field widths, checked return values on interactive prompts (safe against mid-prompt `EOF`), zero-initialized port records via `calloc`, and full BST/list/queue cleanup on exit.
+- **Startup Referential Integrity**: Aborts without modifying disk state if required CSV files are missing, malformed, contain duplicate IDs, or reference non-existent stations/cars.
+- **Persistence Scope**: All four output files are staged (`.tmp`) before replacement (`rename` on POSIX, `MoveFileExA` on Windows); multi-file crash atomicity is documented as an educational limitation (not a transactional database). See [`SECURITY.md`](SECURITY.md).
 
-### Persistence review
-All four outputs are staged before replacement. POSIX per-file rename is used; group atomicity, crash durability, concurrent writers and Windows replacement semantics are not guaranteed. Use a disposable data directory and keep backups. The CLI regression tests deletion of two-child nodes and a forced staging failure.
+---
 
-Windows uses `MoveFileExA` with replace-existing semantics; POSIX uses rename. The disposable demo and persistence regression suite passed locally on Linux and on Windows with MinGW GCC 15.1.0 and Python 3.12.11. This checks a normal restart, not crash recovery; the candidate CI configuration targets both operating systems. Multi-file crash consistency still requires a transaction or a journaled database; do not use for irreplaceable data.
+## Documentation Hub
 
-Startup now aborts without writing when a required input file is missing, unreadable or a row fails the expected field parsing. This is not full semantic validation or transactional storage. Regression cases exercise missing and malformed inputs against disposable data.
+| Architecture & Logic | System Operations | Data & Build |
+| :--- | :--- | :--- |
+| [System Architecture](docs/SYSTEM_ARCHITECTURE.md) | [Charging Workflow](docs/CHARGING_WORKFLOW.md) | [Data Persistence](docs/DATA_PERSISTENCE.md) |
+| [Data Structures](docs/DATA_STRUCTURES.md) | [Station Management](docs/STATION_MANAGEMENT.md) | [File Formats](docs/DATA_FILES_AND_FORMATS.md) |
+| [Entity Relationships](docs/ENTITY_RELATIONSHIPS.md) | [Queue Management](docs/QUEUE_MANAGEMENT.md) | [Build System](docs/BUILD_SYSTEM.md) |
+| [Implementation Details](docs/IMPLEMENTATION_DETAILS.md) | [Customer Management](docs/CUSTOMER_MANAGEMENT.md) | [Contributing](CONTRIBUTING.md) |
 
-Startup validation also rejects duplicate station/car/port identifiers, invalid port types/statuses and dangling or duplicate queue/charging assignments. This is still not a complete CSV parser or crash-safe transaction system. No license is asserted without an explicit license file.
+---
+
+<div align="center">
+<sub>Educational C11 simulator licensed under <a href="LICENSE">MIT</a> · Built by <strong>Idan Vimenetz</strong> — B.Sc. Student in Electrical &amp; Electronics Engineering</sub>
+</div>

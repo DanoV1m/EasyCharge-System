@@ -120,7 +120,7 @@ void dispTopCustomers(tCar* root) {
         printf("No customer data available.\n");
         return;
     }
-    Car** carArray = (Car**)malloc(totalCars * sizeof(Car*));
+    Car** carArray = (Car**)malloc((size_t)totalCars * sizeof(Car*));
     if (!carArray) {
         fprintf(stderr, "ERROR: Memory allocation failed for sorting customers.\n");
         return;
