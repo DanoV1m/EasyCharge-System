@@ -6,14 +6,20 @@
 
 **EV Charging Station Management Simulator in C11 — Binary Search Trees, Linked Lists, FIFO Queues, and Staged CSV Persistence.**
 
-[![C build and smoke test](https://github.com/DanoV1m/EasyCharge-System/actions/workflows/c-checks.yml/badge.svg)](https://github.com/DanoV1m/EasyCharge-System/actions/workflows/c-checks.yml)
-![Language](https://img.shields.io/badge/Language-C11-00599C?logo=c&logoColor=white)
-![Flags](https://img.shields.io/badge/Compiler--Wall%20-Wextra%20-Werror-0F172A)
-![Sanitizers](https://img.shields.io/badge/Sanitizers-ASan%20%2B%20UBSan-10B981)
-![Platforms](https://img.shields.io/badge/Platforms-Linux%20%7C%20Windows-3B82F6)
-[![License: MIT](https://img.shields.io/badge/License-MIT-10B981.svg)](LICENSE)
+[![C build and smoke test](https://github.com/DanoV1m/EasyCharge-System/actions/workflows/c-checks.yml/badge.svg?style=flat-square)](https://github.com/DanoV1m/EasyCharge-System/actions/workflows/c-checks.yml)
+![Language](https://img.shields.io/badge/Language-C11-00599C?style=flat-square&logo=c&logoColor=white)
+![Flags](https://img.shields.io/badge/Build-Wall_%7C_Wextra_%7C_Werror-1E293B?style=flat-square)
+![Sanitizers](https://img.shields.io/badge/Sanitizers-ASan_%2B_UBSan-10B981?style=flat-square)
+![Platforms](https://img.shields.io/badge/Platforms-Linux_%7C_Windows-3B82F6?style=flat-square)
+[![License: MIT](https://img.shields.io/badge/License-MIT-10B981?style=flat-square)](LICENSE)
 
-[Interactive Lab](#interactive-station-lab) · [Quick Start](#try-it-with-synthetic-data) · [CLI Operations](#interactive-cli-operations) · [Architecture](#system-architecture) · [Security](SECURITY.md)
+<br>
+
+[![Interactive Lab](https://img.shields.io/badge/%E2%96%B6_Interactive_Lab-10B981?style=for-the-badge)](#interactive-station-lab)
+[![Quick Start](https://img.shields.io/badge/Quick_Start-1E293B?style=for-the-badge)](#try-it-with-synthetic-data)
+[![CLI Operations](https://img.shields.io/badge/CLI_Operations-1E293B?style=for-the-badge)](#interactive-cli-operations)
+[![Architecture](https://img.shields.io/badge/Architecture-1E293B?style=for-the-badge)](#system-architecture)
+[![Security](https://img.shields.io/badge/Security-1E293B?style=for-the-badge)](SECURITY.md)
 
 </div>
 
