@@ -108,6 +108,24 @@ PASS: All 7 persistence, port-lifecycle, EOF-safety, and BST regression checks p
 
 ---
 
+## Charging Workflow & Algorithms
+
+<div align="center">
+
+<img src="docs/assets/charging-queue-flow.svg" alt="Charging Workflow and FIFO Queue State Machine" width="940">
+
+<br>
+
+<img src="docs/assets/bst-deletion-logic.svg" alt="Two-Child BST Deletion and Nearest Station Euclidean Search" width="940">
+
+<br>
+
+<img src="docs/assets/persistence-pipeline.svg" alt="Startup Validation and Staged CSV Persistence Pipeline" width="940">
+
+</div>
+
+---
+
 ## Security, Memory Safety & Validation
 
 - **Zero-Warning C11 + Sanitizers**: Compiles cleanly under `-std=c11 -Wall -Wextra -Werror` and is verified in CI with **AddressSanitizer** and **UndefinedBehaviorSanitizer** (`-fsanitize=address,undefined`).
